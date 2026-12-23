@@ -1,0 +1,250 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Reusable Hardened Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email.lower() == 'ziyatovbarkamol@gmail.com';
+    }
+
+    function hasRoleDoc() {
+      return isVerified() && exists(/databases/$(database)/documents/roles/$(request.auth.uid));
+    }
+
+    function currentRole() {
+      return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (hasRoleDoc() && currentRole() == 'admin');
+    }
+
+    function isAnalyst() {
+      return hasRoleDoc() && currentRole() == 'analyst';
+    }
+
+    function isTeamMember() {
+      return isBootstrapAdmin() || hasRoleDoc();
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 120 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidBoundedList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isValidEmail(data.email)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserRole(data, userId) {
+      return data.keys().hasAll(['uid', 'role', 'email', 'assignedBy', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'role', 'email', 'assignedBy', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.role is string && data.role in ['admin', 'analyst', 'viewer']
+        && isValidEmail(data.email)
+        && data.assignedBy is string && data.assignedBy == request.auth.uid && isValidId(data.assignedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditReport(data) {
+      return data.keys().hasAll([
+          'ownerId', 'target', 'ip', 'domain', 'engine',
+          'riskScore', 'externalCoveragePct', 'internalCoveragePct',
+          'findingsCount', 'openPortsCount', 'generatedAt',
+          'summaryFindings', 'summaryPorts', 'correlation', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'target', 'ip', 'domain', 'engine',
+          'riskScore', 'externalCoveragePct', 'internalCoveragePct',
+          'findingsCount', 'openPortsCount', 'generatedAt',
+          'summaryFindings', 'summaryPorts', 'correlation', 'createdAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.target is string && data.target.size() >= 1 && data.target.size() <= 253
+        && data.ip is string && data.ip.size() >= 1 && data.ip.size() <= 64
+        && data.domain is string && data.domain.size() <= 253
+        && data.engine is string && data.engine.size() >= 1 && data.engine.size() <= 40
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 10000
+        && data.externalCoveragePct is number && data.externalCoveragePct >= 0 && data.externalCoveragePct <= 100
+        && data.internalCoveragePct is number && data.internalCoveragePct >= -1 && data.internalCoveragePct <= 100
+        && data.findingsCount is number && data.findingsCount >= 0 && data.findingsCount <= 1000
+        && data.openPortsCount is number && data.openPortsCount >= 0 && data.openPortsCount <= 65535
+        && data.generatedAt is string && data.generatedAt.size() >= 1 && data.generatedAt.size() <= 64
+        && isValidBoundedList(data.summaryFindings, 100)
+        && isValidBoundedList(data.summaryPorts, 60)
+        && isValidBoundedList(data.correlation, 60)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'target', 'details', 'severity', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'target', 'details', 'severity', 'createdAt'])
+        && data.actorUid is string && data.actorUid == request.auth.uid && isValidId(data.actorUid)
+        && isValidEmail(data.actorEmail) && data.actorEmail == request.auth.token.email
+        && data.action is string && data.action in [
+          'AUTH_LOGIN', 'AUTH_LOGOUT', 'ROLE_UPDATED',
+          'AUDIT_RUN', 'AUDIT_SAVED', 'AUDIT_DELETED', 'AUDIT_IMPORTED',
+          'REPORT_EXPORTED', 'EVENT_PROMOTED', 'EVENT_APPROVED', 'EVENT_REJECTED',
+          'KILL_SWITCH_TOGGLED', 'MODE_CHANGED'
+        ]
+        && data.target is string && data.target.size() <= 253
+        && data.details is string && data.details.size() <= 500
+        && data.severity is string && data.severity in ['INFO', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSecurityEvent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'eventId', 'eventType', 'endpoint', 'virtualSource',
+          'riskScore', 'riskLevel', 'humanApproval', 'nextAction', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'eventId', 'eventType', 'endpoint', 'virtualSource',
+          'riskScore', 'riskLevel', 'humanApproval', 'nextAction', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 40
+        && data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 180
+        && data.endpoint is string && data.endpoint.size() >= 1 && data.endpoint.size() <= 253
+        && data.virtualSource is string && data.virtualSource.size() >= 1 && data.virtualSource.size() <= 64
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100
+        && data.riskLevel is string && data.riskLevel in ['past', 'orta', 'yuqori', 'juda_yuqori']
+        && data.humanApproval is string && data.humanApproval in ['Kutilmoqda', 'Tasdiqlangan', 'Rad etilgan', 'Talab etilmaydi']
+        && data.nextAction is string && data.nextAction.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- Collection Rules ----------
+
+    // 1. Private User Profiles (PII isolated; NO roles stored here)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. RBAC Role Assignments (Admin-only write; user can read own role)
+    match /roles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidUserRole(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserRole(incoming(), userId)
+        && isAdmin()
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'assignedBy', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Persistent Audit v5 Report Snapshots (immutable after creation)
+    match /auditReports/{reportId} {
+      allow get: if isValidId(reportId) && isTeamMember();
+      allow list: if isTeamMember();
+      allow create: if isValidId(reportId)
+        && isVerified()
+        && isValidAuditReport(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isAdmin() || isAnalyst());
+      allow update: if false;
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // 4. Append-Only Immutable Security Audit Journal (nobody can update/delete)
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isTeamMember();
+      allow list: if isTeamMember();
+      allow create: if isValidId(logId)
+        && isVerified()
+        && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time
+        && isTeamMember();
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 5. Persisted ADDS Security Events (human approval with terminal-state lock)
+    match /securityEvents/{eventId} {
+      allow get: if isValidId(eventId) && isTeamMember();
+      allow list: if isTeamMember();
+      allow create: if isValidId(eventId)
+        && isVerified()
+        && isValidSecurityEvent(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || isAnalyst());
+      allow update: if isValidId(eventId)
+        && isValidSecurityEvent(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['humanApproval', 'nextAction', 'updatedAt'])
+        && (
+          isAdmin()
+          || (
+            isAnalyst()
+            && !(existing().humanApproval in ['Tasdiqlangan', 'Rad etilgan'])
+          )
+        );
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+  }
+}

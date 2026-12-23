@@ -1,0 +1,763 @@
+LOYIHA NOMI:
+Adaptive Deception Defense System
+
+O‘ZBEKCHA NOMI:
+Moslashuvchan aqlli aldov va himoya tizimi
+
+==================================================
+1. LOYIHA MAQSADI
+==================================================
+
+Ushbu loyiha faqat ruxsat berilgan va izolyatsiyalangan sandbox muhitida ishlaydigan, yangi shubhali xatti-harakatlarni aniqlaydigan, hujumchiga o‘xshab ko‘rinadigan smart honeypot orqali ma’lumot yig‘adigan va himoya modelini nazorat ostida takomillashtiradigan tizimni yaratishga qaratilgan.
+
+Tizimning asosiy vazifalari:
+
+1. Demo-ilova va real sayt faoliyatini kuzatish.
+2. Noodatiy va xavfli xatti-harakatlarni aniqlash.
+3. Shubhali sessiyalarni izolyatsiyalangan honeypot muhitiga yo‘naltirish.
+4. LLM yordamida xavfsiz, cheklangan va kontekstli javoblar yaratish.
+5. Hujumga o‘xshash xatti-harakatlar haqidagi ma’lumotlarni yig‘ish.
+6. Yangi namunalar yordamida himoya modelini qayta o‘qitish.
+7. Yangi modelni eski model bilan taqqoslash.
+8. Yomonlashgan modelni bekor qilib, avvalgi modelga qaytish.
+9. Administratorga qarorlar sababini tushuntirish.
+10. O‘zbek tilida firibgarlik va shubhali xabarlarni izohlash.
+
+Tizim to‘liq avtonom hujum vositasi bo‘lmaydi. Hujum generatori faqat sintetik, xavfsiz va izolyatsiyalangan sandbox ichida ishlaydi.
+
+==================================================
+2. ASOSIY G‘OYA
+==================================================
+
+Tizim quyidagi beshta g‘oyani birlashtiradi:
+
+1. Fizikadan ilhomlangan anomaliya aniqlash:
+   Entropiya, signal energiyasi, trafik zichligi, vaqt o‘zgarishi va holat almashinuvi kabi belgilar orqali noodatiy faoliyatni aniqlash.
+
+2. Adversarial training:
+   Himoya modelini sinash uchun sandbox ichida yangi, xavfsiz va hujumga o‘xshash xatti-harakat namunalarini yaratish.
+
+3. Smart honeypot:
+   Hujumchiga o‘xshab ko‘rinadigan, lekin ichida real ma’lumot va xavfli imkoniyatlar bo‘lmagan soxta tizim.
+
+4. O‘zbekcha xavfsizlik yordamchisi:
+   Firibgarlik xabarlarini tahlil qilish va foydalanuvchiga tushunarli izoh berish.
+
+5. Federated learning:
+   Kelajakda ma’lumotlarni markazga yubormasdan, bir nechta tashkilotdagi modellarni umumiy ravishda yaxshilash.
+
+==================================================
+3. ASOSIY ARXITEKTURA
+==================================================
+
+FOYDALANUVCHI
+     |
+     v
+CDN / LOAD BALANCER
+     |
+     v
+WAF yoki API GATEWAY
+     |
+     +----------------------> REAL SAYT
+     |
+     +----------------------> DETECTION LAYER
+                                  |
+                                  +--> Anomaly Model
+                                  +--> Behavior Model
+                                  +--> Graph Model
+                                  +--> Fizik signal modeli
+                                  +--> Risk Engine
+                                  +--> Policy Engine
+                                  |
+                                  +--> Smart Honeypot
+                                  |
+                                  +--> Dashboard
+                                  |
+                                  +--> Log va Event Store
+                                  |
+                                  +--> Self-Evolving Training
+
+Smart Honeypot:
+    alohida virtual tarmoqda ishlaydi;
+    real ma’lumotlardan foydalanmaydi;
+    real saytga erkin kira olmaydi;
+    barcha faoliyatni log qiladi;
+    LLM faqat Policy Engine orqali ishlaydi.
+
+==================================================
+4. ASOSIY KOMPONENTLAR
+==================================================
+
+4.1. Sandbox muhiti
+
+Sandbox barcha testlar uchun izolyatsiyalangan muhit hisoblanadi.
+
+Talablar:
+
+- alohida virtual tarmoq;
+- real ma’lumotlardan foydalanmaslik;
+- faqat sintetik foydalanuvchilar;
+- sintetik fayllar va ma’lumotlar;
+- chiquvchi trafikni cheklash;
+- snapshot va rollback;
+- favqulodda o‘chirish mexanizmi;
+- barcha kiruvchi va chiquvchi hodisalarni yozib borish.
+
+Sandboxning asosiy maqsadi:
+model, honeypot va demo-ilovani real foydalanuvchilarga zarar yetkazmasdan sinash.
+
+4.2. Demo-ilova
+
+Demo-ilova ataylab zaif ko‘rinishdagi, lekin to‘liq izolatsiyalangan test ilovasi bo‘ladi.
+
+Unda quyidagilar bo‘lishi mumkin:
+
+- login sahifasi;
+- foydalanuvchi profili;
+- soxta admin paneli;
+- soxta fayl kataloglari;
+- soxta API endpointlar;
+- sintetik ma’lumotlar;
+- kuzatuv markerlari.
+
+Demo-ilova real xizmat yoki real ma’lumot bilan bog‘lanmasligi kerak.
+
+4.3. Smart Honeypot
+
+Smart honeypot hujumchiga haqiqiy tizimga o‘xshab ko‘rinadi, lekin barcha resurslari soxta bo‘ladi.
+
+Ichki qismlar:
+
+- soxta login muhiti;
+- soxta API;
+- soxta fayllar;
+- soxta admin paneli;
+- soxta konfiguratsiyalar;
+- hodisalarni yozib olish moduli;
+- LLM dialog moduli;
+- Policy Engine.
+
+Honeypotning vazifasi:
+
+- shubhali sessiyani ushlab turish;
+- uning xatti-harakatlarini kuzatish;
+- keyingi harakatlarini qayd qilish;
+- foydali himoya signalini yaratish;
+- modelni takomillashtirish uchun ma’lumot berish.
+
+LLM quyidagilarni bajara olmaydi:
+
+- real serverlarga ulanish;
+- real parollardan foydalanish;
+- haqiqiy ma’lumotlarni olish;
+- real tarmoqqa buyruq yuborish;
+- himoya siyosatini mustaqil o‘zgartirish.
+
+4.4. Log va Event Store
+
+Barcha hodisalar yagona formatda saqlanadi.
+
+Har bir hodisada:
+
+- vaqt;
+- sessiya identifikatori;
+- virtual manba;
+- foydalanuvchi turi;
+- hodisa turi;
+- so‘rov turi;
+- honeypot javobi;
+- xavf darajasi;
+- model qarori;
+- inson tasdig‘i;
+- keyingi harakat.
+
+Loglar quyidagi maqsadlarda ishlatiladi:
+
+- modelni o‘qitish;
+- audit;
+- xatti-harakat grafigini qurish;
+- qarorlarni tushuntirish;
+- modelni taqqoslash;
+- xavfsizlik hodisasini tekshirish.
+
+==================================================
+5. ANIQLASH MODELLARI
+==================================================
+
+5.1. Anomaly Detection Model
+
+Bu model odatiy faoliyat profilini o‘rganadi va undan farq qiluvchi holatlarni topadi.
+
+Aniqlashi mumkin bo‘lgan belgilar:
+
+- noodatiy so‘rov tezligi;
+- noodatiy endpointlar;
+- yangi qurilma;
+- g‘ayritabiiy vaqt;
+- ketma-ket takroriy urinishlar;
+- odatiy foydalanuvchidan katta farq.
+
+Natija:
+“Ushbu hodisa odatiy faoliyatdan qanchalik farq qiladi?”
+
+5.2. Behavior Sequence Model
+
+Bu model alohida hodisaga emas, xatti-harakatlar ketma-ketligiga qaraydi.
+
+Misol:
+
+Login
+  ->
+Profilni tekshirish
+  ->
+Ko‘p sonli so‘rov
+  ->
+Noma’lum endpoint
+  ->
+Soxta resursga murojaat
+
+Bunday ketma-ketlik risk darajasini oshirishi mumkin.
+
+5.3. Graph Model
+
+Foydalanuvchi, sessiya, endpoint, qurilma va resurslar o‘rtasidagi bog‘lanishlarni grafik sifatida tahlil qiladi.
+
+Grafik elementlari:
+
+- subyekt;
+- sessiya;
+- qurilma;
+- endpoint;
+- resurs;
+- javob;
+- vaqt;
+- keyingi harakat.
+
+Bu model alohida hodisadan ko‘ra, murakkab bog‘lanishlarni yaxshi ko‘rsatadi.
+
+5.4. Fizikadan ilhomlangan signal modeli
+
+Quyidagi belgilar ishlatiladi:
+
+- entropiya;
+- signal energiyasi;
+- hodisalar zichligi;
+- o‘zgarish tezligi;
+- holat almashinuvi;
+- vaqt bo‘yicha tebranish.
+
+Bu belgilar alohida hukm chiqaruvchi model emas. Ular boshqa modellar uchun qo‘shimcha xususiyat sifatida ishlatiladi.
+
+Ularning foydasi klassik statistik modellar bilan alohida taqqoslanadi.
+
+5.5. LLM modeli
+
+LLM vazifalari:
+
+- loglarni tushuntirish;
+- shubhali hodisalarni guruhlash;
+- honeypot dialogini boshqarish;
+- sessiya kontekstini tahlil qilish;
+- administratorga hisobot tayyorlash;
+- o‘zbekcha tavsiya berish.
+
+LLM yakuniy xavfsizlik qarorini yolg‘iz bermaydi.
+
+5.6. Policy Engine
+
+Policy Engine qoidalar asosida ishlaydigan xavfsizlik nazoratchisi.
+
+Misol:
+
+Risk past:
+    faqat kuzatish
+
+Risk o‘rta:
+    qo‘shimcha loglash
+
+Risk yuqori:
+    rate limit yoki honeypotga yo‘naltirish
+
+Risk juda yuqori:
+    sessiyani izolyatsiya qilish va inson tasdig‘i
+
+==================================================
+6. RISK BAHOLASH
+==================================================
+
+Yakuniy risk quyidagi omillar yordamida hisoblanadi:
+
+- anomaly model natijasi;
+- behavior model natijasi;
+- graph model natijasi;
+- fizik signal belgilar;
+- sessiya konteksti;
+- qoidalar;
+- honeypotdagi harakat;
+- model ishonchliligi.
+
+Risk darajalari:
+
+1. Past:
+   Odatiy faoliyatga yaqin.
+
+2. O‘rta:
+   Noodatiy, lekin zararli ekanligi aniq emas.
+
+3. Yuqori:
+   Bir nechta shubhali xatti-harakat ketma-ketligi mavjud.
+
+4. Juda yuqori:
+   Sessiya izolyatsiya qilinishi va inson tekshiruvi kerak.
+
+==================================================
+7. REAL SAYTGA O‘RNATISH
+==================================================
+
+Sandboxda muvaffaqiyatli ishlagan tizimni real saytga darhol faol himoya sifatida o‘rnatish mumkin emas.
+
+Real saytga ulash uch bosqichda amalga oshiriladi.
+
+7.1. Observe-only rejim
+
+Model faqat kuzatadi va alert yaratadi.
+
+U hech narsani bloklamaydi.
+
+O‘lchanadi:
+
+- false positive;
+- false negative;
+- aniqlash vaqti;
+- normal foydalanuvchilarga ta’siri;
+- modelning xato qarorlari.
+
+7.2. Shadow mode
+
+Yangi model qaror chiqaradi, lekin haqiqiy qarorni eski tizim bajaradi.
+
+Taqqoslanadi:
+
+- eski model va yangi model farqi;
+- yangi model qancha hodisani topdi;
+- noto‘g‘ri bloklash ehtimoli;
+- sayt tezligi;
+- modelning barqarorligi.
+
+7.3. Cheklangan faol himoya
+
+Avval faqat xavfi past bo‘lgan harakatlar avtomatlashtiriladi:
+
+- rate limiting;
+- qo‘shimcha tekshiruv;
+- sessiyani kuzatish;
+- honeypotga yo‘naltirish;
+- administratorga alert.
+
+Quyidagilar inson tasdig‘isiz bajarilmaydi:
+
+- akkauntni bloklash;
+- IP’ni uzoq muddat bloklash;
+- real ma’lumotga kirishni yopish;
+- ishlab chiqarish konfiguratsiyasini o‘zgartirish.
+
+==================================================
+8. SELF-EVOLVING O‘QITISH SIKLI
+==================================================
+
+To‘liq sikl:
+
+1. Real sayt yoki honeypot hodisani yig‘adi.
+2. Shaxsiy ma’lumotlar maskalanadi.
+3. Hodisa karantinga olinadi.
+4. Xususiyatlar hisoblanadi.
+5. Hodisa kategoriyalanadi.
+6. Sandboxda xavfsiz qayta sinov qilinadi.
+7. Yangi dataset versiyasi tayyorlanadi.
+8. Yangi model o‘qitiladi.
+9. Model benchmarkda sinovdan o‘tkaziladi.
+10. Eski model bilan taqqoslanadi.
+11. Yangi model shadow mode’da ishlaydi.
+12. Inson tekshiradi.
+13. Yangi model kichik trafikda sinovdan o‘tkaziladi.
+14. Natija yaxshi bo‘lsa, model bosqichma-bosqich chiqariladi.
+15. Natija yomon bo‘lsa, eski modelga qaytiladi.
+
+Yangi hodisa to‘g‘ridan-to‘g‘ri modelga qo‘shilmasligi kerak.
+
+==================================================
+9. MODEL VERSIYALASH VA ROLLBACK
+==================================================
+
+Har bir model versiyasi alohida saqlanadi.
+
+Saqlanadigan ma’lumotlar:
+
+- model versiyasi;
+- dataset versiyasi;
+- ishlatilgan xususiyatlar;
+- benchmark natijalari;
+- false positive;
+- false negative;
+- ishlab chiqarishga chiqarilgan sana;
+- tasdiqlovchi shaxs;
+- rollback holati.
+
+Agar yangi model:
+
+- ko‘proq noto‘g‘ri signal bersa;
+- saytni sekinlashtirsa;
+- normal foydalanuvchini bloklasa;
+- noto‘g‘ri tushuntirish bersa;
+- avvalgi vazifalarni yomon bajarsa;
+
+avvalgi modelga qaytiladi.
+
+==================================================
+10. ACTIVE LEARNING
+==================================================
+
+Model eng noaniq hodisalarni administratorga yuboradi.
+
+Misol:
+
+“Bu sessiya avtomatlashtirilgan testmi yoki xavfli xatti-harakatmi?”
+
+Administrator javobi datasetga qo‘shiladi.
+
+Bu usul:
+
+- modelni tezroq yaxshilaydi;
+- keraksiz ma’lumotni kamaytiradi;
+- inson tajribasini modelga uzatadi;
+- noto‘g‘ri o‘rganish xavfini kamaytiradi.
+
+==================================================
+11. MODEL POISONING VA DRIFT HIMOYASI
+==================================================
+
+Self-evolving tizim noto‘g‘ri ma’lumotdan o‘rganib qolishi mumkin.
+
+Himoya:
+
+- yangi ma’lumotni karantinga olish;
+- ma’lumot manbasini saqlash;
+- haddan tashqari takroriy hodisalarni cheklash;
+- dataset versiyalash;
+- model natijalarini eski model bilan taqqoslash;
+- keskin o‘zgarishlarni aniqlash;
+- regression test;
+- rollback.
+
+Dataset drift:
+normal foydalanuvchi xatti-harakati vaqt o‘tishi bilan o‘zgarganda model buni aniqlashi kerak.
+
+==================================================
+12. DASHBOARD
+==================================================
+
+Dashboard quyidagilarni ko‘rsatadi:
+
+Real vaqt:
+
+- faol sessiyalar;
+- risk darajasi;
+- honeypotdagi harakatlar;
+- aniqlangan anomal hodisalar;
+- model ishonchliligi.
+
+Tahlil:
+
+- hodisalar ketma-ketligi;
+- xatti-harakat grafigi;
+- qaror sabablari;
+- murojaat qilingan resurslar;
+- honeypot javoblari.
+
+Model:
+
+- model versiyalari;
+- eski va yangi model taqqoslanishi;
+- benchmark natijalari;
+- o‘qitish tarixi;
+- rollback imkoniyati.
+
+==================================================
+13. O‘ZBEKCHA FIRIBGARLIK XABARLARI MODULI
+==================================================
+
+Foydalanuvchi xabarni yuboradi.
+
+Tizim quyidagilarni tahlil qiladi:
+
+- shoshilinchlik;
+- qo‘rqitish;
+- pul so‘rash;
+- parol yoki kod so‘rash;
+- noma’lum havola;
+- tashkilot nomini noto‘g‘ri ishlatish;
+- imlo va grammatik belgilar;
+- telefon raqami;
+- lotin va kirill aralashuvi.
+
+Natija misoli:
+
+Xavf darajasi: yuqori
+
+Shubhali belgilar:
+- tasdiqlash kodi so‘ralgan;
+- noma’lum havola mavjud;
+- xabar shoshilinch qaror qilishga undaydi.
+
+Tavsiya:
+Havolani ochmang. Tasdiqlash kodini yubormang.
+Tashkilot bilan rasmiy ilova yoki rasmiy telefon raqami orqali bog‘laning.
+
+==================================================
+14. XAVFSIZLIK TALABLARI
+==================================================
+
+1. Honeypot real tarmoqdan ajratilgan bo‘lishi kerak.
+2. Real ma’lumotlardan foydalanilmasligi kerak.
+3. LLM cheklangan huquqda ishlashi kerak.
+4. Barcha javoblar Policy Engine orqali tekshirilishi kerak.
+5. Chiquvchi trafik chegaralangan bo‘lishi kerak.
+6. Favqulodda o‘chirish imkoniyati bo‘lishi kerak.
+7. Barcha qarorlar audit qilinishi kerak.
+8. Maxfiy ma’lumotlar maskalanishi kerak.
+9. Yangi model avtomatik faol holatga o‘tmasligi kerak.
+10. Har doim rollback imkoniyati bo‘lishi kerak.
+
+==================================================
+15. ISHLAB CHIQISH BOSQICHLARI
+==================================================
+
+1-bosqich: Rejalashtirish
+
+Natija:
+
+- loyiha maqsadi;
+- threat model;
+- xavfsizlik chegaralari;
+- arxitektura;
+- metrikalar;
+- ma’lumotlar siyosati.
+
+2-bosqich: Sandbox
+
+Natija:
+
+- izolyatsiyalangan demo-ilova;
+- sintetik foydalanuvchilar;
+- log yig‘ish;
+- snapshot;
+- rollback.
+
+3-bosqich: Minimal honeypot
+
+Natija:
+
+- soxta xizmatlar;
+- soxta resurslar;
+- sessiya kuzatuvi;
+- hodisalar ombori.
+
+4-bosqich: Aniqlash yadrosi
+
+Natija:
+
+- statistik model;
+- entropiya modeli;
+- vaqt belgilar;
+- oddiy risk baholash.
+
+5-bosqich: Ko‘p modelga o‘tish
+
+Natija:
+
+- behavior model;
+- graph model;
+- fizik signal modeli;
+- Policy Engine.
+
+6-bosqich: LLM integratsiyasi
+
+Natija:
+
+- smart dialog;
+- hodisalarni tushuntirish;
+- o‘zbekcha hisobot;
+- cheklangan javoblar.
+
+7-bosqich: Self-evolving sikl
+
+Natija:
+
+- karantin;
+- qayta o‘qitish;
+- active learning;
+- model registry;
+- shadow mode;
+- rollback.
+
+8-bosqich: Real saytga sinov ulash
+
+Natija:
+
+- observe-only;
+- shadow mode;
+- kichik trafikda canary;
+- cheklangan faol himoya.
+
+9-bosqich: Validatsiya
+
+Natija:
+
+- mustaqil test;
+- xavfsizlik auditi;
+- ishlash hisoboti;
+- cheklovlar;
+- kelajakdagi ishlar.
+
+==================================================
+16. BAHOLASH METRIKALARI
+==================================================
+
+Aniqlash:
+
+- precision;
+- recall;
+- F1;
+- false positive;
+- false negative;
+- detection latency.
+
+Honeypot:
+
+- sessiyada ushlab turish vaqti;
+- foydali hodisalar soni;
+- honeypotni aniqlash ehtimoli;
+- noto‘g‘ri yo‘naltirilgan foydalanuvchilar soni.
+
+Self-evolving:
+
+- yangi namunaga moslashish;
+- oldingi vazifalarni unutmaslik;
+- qayta o‘qitishdan keyingi yaxshilanish;
+- modelning driftga moslashishi;
+- rollback soni.
+
+Ishlab chiqarish:
+
+- sayt tezligi;
+- xizmat uzilishi;
+- CPU va xotira sarfi;
+- alert kechikishi;
+- real foydalanuvchiga ta’sir.
+
+==================================================
+17. LOYIHA TAYYORLIGI MEZONLARI
+==================================================
+
+Loyiha tayyor deb hisoblanadi, agar:
+
+1. Sandboxdan chiqib ketish mumkin bo‘lmasa.
+2. Honeypot real ma’lumot saqlamasa.
+3. LLM cheklangan huquq bilan ishlasa.
+4. Barcha hodisalar log qilinsa.
+5. Har bir qaror tushuntirilsa.
+6. Yangi model eski model bilan taqqoslansa.
+7. Model rollback qila olsa.
+8. False positive va false negative o‘lchansa.
+9. Real sayt observe-only rejimida tekshirilsa.
+10. Shadow mode muvaffaqiyatli o‘tsa.
+11. Model kichik trafikda sinovdan o‘tsa.
+12. Mustaqil xavfsizlik tekshiruvi bajarilsa.
+
+==================================================
+18. MUHIM CHEKLOVLAR
+==================================================
+
+Ushbu tizim:
+
+- barcha hujumlarni aniqlay olmaydi;
+- yangi xatti-harakatlarda xato qilishi mumkin;
+- LLM noto‘g‘ri izoh berishi mumkin;
+- noto‘g‘ri signal chiqarishi mumkin;
+- self-learning jarayonida zaharlangan ma’lumotdan ta’sirlanishi mumkin.
+
+Shuning uchun tizimning to‘g‘ri maqsadi:
+
+“Barcha tahdidlarni mukammal aniqlash” emas, balki:
+
+- xatolarni o‘lchash;
+- yangi namunaga moslashish;
+- noto‘g‘ri qarorlarni kamaytirish;
+- xavfsiz holatga qaytish;
+- insonni qaror qabul qilishda qo‘llab-quvvatlash.
+
+==================================================
+19. KELAJAKDAGI RIVOJLANTIRISH
+==================================================
+
+Keyingi bosqichlarda quyidagilar qo‘shilishi mumkin:
+
+1. Digital Twin:
+   Real saytning xavfsiz virtual nusxasi.
+
+2. Federated Learning:
+   Ma’lumotlarni markazga yubormasdan modelni bir nechta tashkilotda yaxshilash.
+
+3. Multi-agent analysis:
+   Bir nechta mustaqil modelning natijalarini solishtirish.
+
+4. Causal analysis:
+   Hodisalar o‘rtasidagi sabab-oqibat bog‘lanishini tahlil qilish.
+
+5. Automated compliance:
+   Audit va siyosat talablariga moslikni tekshirish.
+
+6. Continuous red-team validation:
+   Faqat ruxsat berilgan sandbox ichida doimiy qarama-qarshi testlar.
+
+==================================================
+20. YAKUNIY XULOSA
+==================================================
+
+Adaptive Deception Defense System — bu:
+
+- fizikadan ilhomlangan anomaliya aniqlash;
+- xavfsiz smart honeypot;
+- LLM asosidagi izohlash;
+- xatti-harakatlar grafigi;
+- nazorat qilinadigan adversarial training;
+- active learning;
+- model versiyalash;
+- shadow mode;
+- rollback;
+- o‘zbekcha firibgarlik tahlili
+
+tizimlarini birlashtirgan adaptiv himoya platformasidir.
+
+Real saytga o‘rnatish jarayoni quyidagicha bo‘ladi:
+
+1. Avval sandboxda sinov.
+2. Keyin real saytni observe-only rejimida kuzatish.
+3. Keyin shadow mode.
+4. Keyin kichik trafikda canary test.
+5. Keyin faqat cheklangan faol himoya.
+6. Doimiy monitoring, audit va rollback.
+
+Tizimning asosiy tamoyili:
+
+“AI mustaqil va nazoratsiz harakat qilmaydi. AI kuzatadi, tahlil qiladi, xavfni baholaydi, tushuntiradi va inson nazorati ostida modelni takomillashtiradi.”
+
+Yakuniy natija oddiy honeypot emas, balki o‘zini xavfsiz muhitda sinaydigan, yangi xatti-harakatlardan o‘rganadigan, qarorlarini tushuntiradigan va xatodan keyin tiklana oladigan moslashuvchan kiberhimoya tizimi bo‘ladi.  Asosiy model: DeepSeek-V4.1-Flash-1214
+Murakkab tahlil va agent vazifalari: Kimi K3.1 Pro
+Smart honeypot: Qwen4-35B-A3B
+Lokal/offline ishlash: Qwen3.8-27B
+O‘zbekcha tushuntirish: Qwen4-35B-A3B
+Zaxira model: GLM-5.3
+Anomaliya aniqlash: Isolation Forest + XGBoost
+Xatti-harakatlar tahlili: Graph Neural Network
+Yakuniy xavfsizlik qarori: Policy Engine, LLM emas.

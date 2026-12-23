@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-polar-void: #070e1a;
+  --color-polar-surface: #0d1728;
+  --color-polar-panel: #101d32;
+  --color-frost-line: rgba(186, 230, 253, 0.13);
+  --color-glacier: #7dd3fc;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #070e1a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #070e1a;
+    background-image:
+      radial-gradient(1200px 560px at 14% -8%, rgba(125, 211, 252, 0.11), transparent 62%),
+      radial-gradient(960px 520px at 92% 4%, rgba(56, 189, 248, 0.08), transparent 60%),
+      radial-gradient(880px 640px at 58% 108%, rgba(45, 212, 191, 0.05), transparent 64%);
+    background-attachment: fixed;
+    color: #eef6ff;
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: rgba(125, 211, 252, 0.65);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frosted winter glass surfaces — single elevation, crisp hairline border */
+.frost-panel {
+  background: linear-gradient(180deg, rgba(19, 34, 56, 0.78) 0%, rgba(12, 23, 40, 0.84) 100%);
+  border: 1px solid rgba(186, 230, 253, 0.13);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.07);
+}
+
+.frost-panel-solid {
+  background: linear-gradient(180deg, #112036 0%, #0d1829 100%);
+  border: 1px solid rgba(186, 230, 253, 0.14);
+  box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.08);
+}
+
+.frost-sidebar {
+  background: linear-gradient(180deg, rgba(10, 19, 34, 0.94) 0%, rgba(8, 15, 28, 0.96) 100%);
+  border-right: 1px solid rgba(186, 230, 253, 0.11);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.frost-header {
+  background: rgba(8, 16, 30, 0.78);
+  border-bottom: 1px solid rgba(186, 230, 253, 0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.frost-input {
+  background: rgba(7, 14, 26, 0.78);
+  border: 1px solid rgba(186, 230, 253, 0.16);
+  color: #f0f9ff;
+}
+
+.frost-input:focus {
+  border-color: rgba(125, 211, 252, 0.65);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+}
+
+.frost-subtle-divider {
+  border-color: rgba(186, 230, 253, 0.1);
+}
+
+.frost-button-primary {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #061321;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.frost-button-primary:hover {
+  background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 100%);
+}
+
+/* Subtle winter crystalline scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(186, 230, 253, 0.22);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(186, 230, 253, 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
