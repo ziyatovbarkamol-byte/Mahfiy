@@ -1,6 +1,0 @@
-{
-  "name": "Adaptive Deception Defense System",
-  "description": "Moslashuvchan aqlli aldov va himoya tizimi — izolyatsiyalangan sandbox, smart honeypot, fizik signal anomaliya tahlili va o‘zbekcha firibgarlikni aniqlash platformasi.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
