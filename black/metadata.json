@@ -1,0 +1,6 @@
+{
+  "name": "Optimal Quadrature Laboratory",
+  "description": "Scientific laboratory for numerical quadrature, safe AST expression parsing, Sobolev optimal formulas, and integral equations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
